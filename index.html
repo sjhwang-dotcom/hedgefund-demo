@@ -1,0 +1,1854 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>DeepAuto – Hedge Fund AI Console (Pro)</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap"
+        rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/luxon@3.4.4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-luxon@1.3.1"></script>
+    <script
+        src="https://cdn.jsdelivr.net/npm/chartjs-chart-financial@0.2.1/dist/chartjs-chart-financial.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="data.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: ['class', '[data-theme="modern"]'], // Custom dark mode logic
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+                        mono: ['IBM Plex Mono', 'monospace'],
+                        head: ['Space Grotesk', 'sans-serif'],
+                    },
+                    colors: {
+                        bgBody: 'var(--bg-body)',
+                        bgPanel: 'var(--bg-panel)',
+                        bgSoft: 'var(--bg-soft)',
+                        borderSubtle: 'var(--border-subtle)',
+                        textMain: 'var(--text-main)',
+                        textMuted: 'var(--text-muted)',
+                        accentPrimary: 'var(--accent-primary)',
+                        accentSecondary: 'var(--accent-secondary)',
+                        accentAlert: 'var(--accent-alert)',
+                    },
+                    spacing: { '18': '4.5rem' }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* --- THEME DEFINITIONS --- */
+
+        /* 1. Paper (Clean Light) */
+        :root,
+        body[data-theme="light"] {
+            --bg-body: #f3f4f6;
+            --bg-panel: #ffffff;
+            --bg-soft: #f9fafb;
+            --border-subtle: #e5e7eb;
+            --text-main: #111827;
+            --text-muted: #6b7280;
+            --accent-primary: #3b82f6;
+            /* Blue */
+            --accent-secondary: #10b981;
+            /* Emerald */
+            --accent-alert: #ef4444;
+            /* Red */
+            --chart-grid: #e5e7eb;
+            --glass-bg: rgba(255, 255, 255, 0.9);
+            --glass-border: rgba(229, 231, 235, 0.5);
+        }
+
+        /* 2. Modern (Default Dark) */
+        body[data-theme="modern"] {
+            --bg-body: #0f172a;
+            --bg-panel: #1e293b;
+            --bg-soft: #334155;
+            --border-subtle: #334155;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent-primary: #3b82f6;
+            /* Blue */
+            --accent-secondary: #10b981;
+            /* Emerald */
+            --accent-alert: #ef4444;
+            /* Red */
+            --chart-grid: rgba(148, 163, 184, 0.1);
+            --glass-bg: rgba(30, 41, 59, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.08);
+        }
+
+        /* 3. Terminal (Bloomberg Style) */
+        body[data-theme="terminal"] {
+            --bg-body: #000000;
+            --bg-panel: #121212;
+            --bg-soft: #262626;
+            --border-subtle: #404040;
+            --text-main: #ff9900;
+            /* Bloomberg Orange */
+            --text-muted: #a3a3a3;
+            --accent-primary: #ff9900;
+            /* Orange Primary */
+            --accent-secondary: #00ff00;
+            /* Terminal Green */
+            --accent-alert: #ff0000;
+            /* Terminal Red */
+            --chart-grid: #333333;
+            --glass-bg: #121212;
+            /* No transparency for terminal feel */
+            --glass-border: #ff9900;
+            /* High contrast border */
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            transition: all 0.3s ease;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-subtle);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+
+        .glass-panel {
+            background: var(--glass-bg);
+            border: 1px solid var(--border-subtle);
+            backdrop-filter: blur(12px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        /* Specific overrides for Terminal Theme */
+        body[data-theme="terminal"] .glass-panel {
+            border: 1px solid #333;
+            box-shadow: none;
+            border-radius: 0;
+            /* Sharp edges for terminal */
+        }
+
+        body[data-theme="terminal"] .rounded-lg,
+        body[data-theme="terminal"] .rounded-xl,
+        body[data-theme="terminal"] .rounded-full,
+        body[data-theme="terminal"] button,
+        body[data-theme="terminal"] input {
+            border-radius: 0 !important;
+        }
+
+        body[data-theme="terminal"] * {
+            font-family: 'IBM Plex Mono', monospace !important;
+            letter-spacing: -0.02em;
+        }
+
+        .app-shell {
+            max-width: 2400px;
+            margin: 0 auto;
+            padding: 8px;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .frame {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            border-radius: 8px;
+            overflow: hidden;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-subtle);
+            box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.2s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(4px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .nav-tab.active {
+            color: var(--text-main);
+            border-bottom: 2px solid var(--accent-primary);
+            background: linear-gradient(to bottom, transparent, rgba(59, 130, 246, 0.05));
+        }
+
+        .heatmap-cell:hover {
+            transform: scale(1.02);
+            z-index: 10;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .chat-bubble-enter {
+            animation: slideInRight 0.2s ease-out forwards;
+        }
+
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .modal-overlay {
+            background-color: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(4px);
+        }
+
+        .code-editor {
+            font-family: 'IBM Plex Mono', monospace;
+            line-height: 1.5;
+        }
+
+        /* Custom Range Slider for Scenario Analysis */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: var(--accent-primary);
+            cursor: pointer;
+            margin-top: -6px;
+        }
+
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: var(--border-subtle);
+            border-radius: 2px;
+        }
+    </style>
+</head>
+
+<body data-theme="modern"
+    class="overflow-hidden font-sans text-sm tracking-tight antialiased selection:bg-accentPrimary selection:text-white">
+
+    <div class="app-shell">
+        <div class="frame">
+
+            <!-- HEADER -->
+            <header
+                class="h-12 border-b border-borderSubtle bg-bgPanel flex items-center justify-between px-4 shrink-0 z-30 transition-colors">
+                <div class="flex items-center gap-3">
+                    <div class="w-7 h-7 rounded bg-gradient-to-br from-indigo-600 to-slate-800 flex items-center justify-center text-white font-mono font-bold text-sm shadow-sm border border-white/10"
+                        id="logoBox">HF</div>
+                    <div>
+                        <h1 class="font-head font-bold text-sm leading-tight tracking-tight text-textMain">
+                            DeepAuto <span class="text-textMuted font-medium">| Global Macro Fund I</span>
+                        </h1>
+                        <div class="flex items-center gap-2">
+                            <span class="w-1.5 h-1.5 rounded-full bg-accentSecondary"></span>
+                            <p class="text-[10px] text-textMuted uppercase tracking-wide font-mono">
+                                System: Connected <span class="text-borderSubtle">|</span> PB Link: Stable <span
+                                    class="text-borderSubtle">|</span> Rec: Match
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <nav class="flex h-full gap-1 text-xs font-bold text-textMuted">
+                    <button onclick="setTab('research')"
+                        class="nav-tab h-full px-4 hover:text-textMain transition-all border-b-2 border-transparent flex items-center gap-2 active">
+                        1. Research
+                    </button>
+                    <button onclick="setTab('quant')"
+                        class="nav-tab h-full px-4 hover:text-textMain transition-all border-b-2 border-transparent flex items-center gap-2">
+                        2. Quant Lab
+                    </button>
+                    <button onclick="setTab('execution')"
+                        class="nav-tab h-full px-4 hover:text-textMain transition-all border-b-2 border-transparent flex items-center gap-2">
+                        3. Trade Desk
+                    </button>
+                    <button onclick="setTab('portfolio')"
+                        class="nav-tab h-full px-4 hover:text-textMain transition-all border-b-2 border-transparent flex items-center gap-2">
+                        4. Risk & Ops
+                    </button>
+                </nav>
+
+                <div class="flex items-center gap-2">
+                    <div
+                        class="hidden lg:flex items-center gap-2 px-3 py-1 rounded bg-bgSoft border border-borderSubtle">
+                        <span class="text-[10px] text-textMuted font-mono">NAV Est.</span>
+                        <span class="text-xs font-bold text-textMain font-mono">$1,245.3M</span>
+                        <span class="text-[10px] text-accentSecondary font-mono">(+0.42%)</span>
+                    </div>
+
+                    <button onclick="toggleLumina()"
+                        class="flex items-center gap-2 px-3 py-1.5 rounded bg-accentPrimary/10 hover:bg-accentPrimary/20 border border-accentPrimary/30 text-accentPrimary text-[11px] font-bold transition-all">
+                        <span class="w-1.5 h-1.5 rounded-full bg-accentPrimary animate-pulse"></span>
+                        Lumina Copilot
+                    </button>
+
+                    <!-- STYLE SWITCHER -->
+                    <div class="relative group">
+                        <button
+                            class="p-1.5 rounded hover:bg-bgSoft text-textMuted transition-colors flex items-center gap-1 border border-transparent hover:border-borderSubtle">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01">
+                                </path>
+                            </svg>
+                            <span class="text-[10px] font-bold">Theme</span>
+                        </button>
+                        <div
+                            class="absolute right-0 top-full mt-1 w-32 bg-bgPanel border border-borderSubtle shadow-xl rounded overflow-hidden hidden group-hover:block z-50">
+                            <button onclick="setTheme('modern')"
+                                class="w-full text-left px-3 py-2 text-xs hover:bg-bgSoft text-textMain flex items-center gap-2">
+                                <div class="w-3 h-3 bg-slate-800 rounded-full border border-slate-600"></div> Modern
+                            </button>
+                            <button onclick="setTheme('terminal')"
+                                class="w-full text-left px-3 py-2 text-xs hover:bg-bgSoft text-textMain flex items-center gap-2">
+                                <div class="w-3 h-3 bg-black rounded-full border border-orange-500"></div> Terminal
+                            </button>
+                            <button onclick="setTheme('light')"
+                                class="w-full text-left px-3 py-2 text-xs hover:bg-bgSoft text-textMain flex items-center gap-2">
+                                <div class="w-3 h-3 bg-white rounded-full border border-gray-300"></div> Paper
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- MAIN LAYOUT -->
+            <div class="flex flex-1 overflow-hidden relative bg-bgBody transition-colors duration-300">
+
+                <!-- 01 RESEARCH -->
+                <main id="view-research" class="flex-1 overflow-y-auto p-4 space-y-4 fade-in">
+                    <!-- Market Overview -->
+                    <div class="grid grid-cols-12 gap-4">
+                        <!-- Left Column: Performance / Heatmap -->
+                        <div class="col-span-12 lg:col-span-8 glass-panel rounded-lg p-4 flex flex-col h-[500px]">
+                            <div class="flex justify-between items-center mb-3">
+                                <div class="flex items-center gap-3">
+                                    <h2 class="font-head text-sm font-bold text-textMain" id="leftPanelTitle">
+                                        Cross-Asset Performance</h2>
+                                    <div class="flex bg-bgSoft rounded p-0.5 border border-borderSubtle">
+                                        <button onclick="toggleLeftPanel('performance')" id="btn-performance"
+                                            class="px-3 py-1 text-[10px] font-bold rounded bg-bgPanel text-textMain shadow-sm transition-all">Performance</button>
+                                        <button onclick="toggleLeftPanel('heatmap')" id="btn-heatmap"
+                                            class="px-3 py-1 text-[10px] font-bold rounded text-textMuted hover:text-textMain transition-all">Heatmap</button>
+                                    </div>
+                                    <!-- Chart Controls (Visible only for Performance) -->
+                                    <div class="flex gap-2 items-center" id="chartControls">
+                                        <!-- Asset Selector -->
+                                        <div class="relative">
+                                            <select onchange="updateAssetView(this.value)" id="assetSelector"
+                                                class="appearance-none bg-bgSoft border border-borderSubtle text-textMain text-[10px] font-bold rounded pl-2 pr-6 py-1 focus:outline-none focus:border-accentPrimary transition-colors cursor-pointer">
+                                                <option value="portfolio">Total Portfolio</option>
+                                                <option value="NVDA">NVIDIA (NVDA)</option>
+                                                <option value="SMCI">Super Micro (SMCI)</option>
+                                                <option value="BTC">Bitcoin (BTC)</option>
+                                            </select>
+                                            <div
+                                                class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-1 text-textMuted">
+                                                <svg class="fill-current h-3 w-3" xmlns="http://www.w3.org/2000/svg"
+                                                    viewBox="0 0 20 20">
+                                                    <path
+                                                        d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
+                                                </svg>
+                                            </div>
+                                        </div>
+
+                                        <div class="h-4 w-px bg-borderSubtle"></div>
+
+                                        <!-- Metrics Display (Dynamic) -->
+                                        <div class="flex gap-3 items-center" id="chartMetrics">
+                                            <div class="flex flex-col">
+                                                <span class="text-[9px] text-textMuted uppercase">Return</span>
+                                                <span class="text-[10px] font-bold text-accentSecondary"
+                                                    id="metric-return">+0.00%</span>
+                                            </div>
+                                            <div class="flex flex-col">
+                                                <span class="text-[9px] text-textMuted uppercase">P&L</span>
+                                                <span class="text-[10px] font-bold text-accentSecondary"
+                                                    id="metric-pnl">+$0.00</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- Heatmap Controls (Hidden by default) -->
+                                <div class="gap-2" id="heatmapControls" style="display: none;">
+                                    <button
+                                        class="px-2 py-0.5 text-[10px] font-bold bg-accentPrimary text-white rounded">Equities</button>
+                                    <button
+                                        class="px-2 py-0.5 text-[10px] font-bold bg-bgSoft text-textMuted hover:text-textMain rounded">FICC</button>
+                                    <button
+                                        class="px-2 py-0.5 text-[10px] font-bold bg-bgSoft text-textMuted hover:text-textMain rounded">Crypto</button>
+                                </div>
+                            </div>
+
+                            <!-- Panel: Performance Chart -->
+                            <div id="panel-performance" class="flex-1 relative w-full h-full">
+                                <canvas id="performanceChart"></canvas>
+                                <!-- Trade Info Overlay -->
+                                <div
+                                    class="absolute top-2 left-2 bg-bgPanel/90 backdrop-blur border border-borderSubtle p-2 rounded shadow-lg pointer-events-none">
+                                    <div class="flex items-center gap-2 mb-1">
+                                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                                        <span class="text-[10px] font-bold text-textMain">Active Trade: NVDA Long</span>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-x-4 gap-y-1 text-[10px]">
+                                        <span class="text-textMuted">Entry:</span> <span
+                                            class="font-mono text-textMain">$135.50</span>
+                                        <span class="text-textMuted">Current:</span> <span
+                                            class="font-mono text-emerald-500">$142.20</span>
+                                        <span class="text-textMuted">Stop:</span> <span
+                                            class="font-mono text-accentAlert">$132.00</span>
+                                        <span class="text-textMuted">PnL:</span> <span
+                                            class="font-mono text-emerald-500 font-bold">+$6,700</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Panel: Heatmap (Hidden by default) -->
+                            <div id="panel-heatmap" class="hidden flex-1 grid grid-cols-5 grid-rows-4 gap-1">
+                                <div
+                                    class="heatmap-cell bg-emerald-600/90 rounded p-2 text-white flex flex-col justify-center items-center col-span-2 row-span-2 cursor-pointer relative overflow-hidden group">
+                                    <span class="font-bold text-lg z-10">NVDA</span><span
+                                        class="text-sm z-10">+4.2%</span>
+                                    <div
+                                        class="absolute inset-0 bg-emerald-400 opacity-0 group-hover:opacity-20 transition-opacity">
+                                    </div>
+                                </div>
+                                <div
+                                    class="heatmap-cell bg-emerald-500/80 rounded p-2 text-white flex flex-col justify-center items-center col-span-1 row-span-1 cursor-pointer">
+                                    <span class="font-bold">MSFT</span><span class="text-xs">+1.8%</span>
+                                </div>
+                                <div
+                                    class="heatmap-cell bg-red-500/80 rounded p-2 text-white flex flex-col justify-center items-center col-span-1 row-span-2 cursor-pointer">
+                                    <span class="font-bold">TSLA</span><span class="text-xs">-2.5%</span>
+                                </div>
+                                <div
+                                    class="heatmap-cell bg-emerald-500/60 rounded p-2 text-white flex flex-col justify-center items-center col-span-1 row-span-1 cursor-pointer">
+                                    <span class="font-bold">GOOGL</span><span class="text-xs">+0.9%</span>
+                                </div>
+                                <div
+                                    class="heatmap-cell bg-gray-600/50 rounded p-2 text-white flex flex-col justify-center items-center col-span-1 row-span-1 cursor-pointer">
+                                    <span class="font-bold">AMZN</span><span class="text-xs">0.0%</span>
+                                </div>
+                                <div
+                                    class="heatmap-cell bg-emerald-600/80 rounded p-2 text-white flex flex-col justify-center items-center col-span-1 row-span-1 cursor-pointer">
+                                    <span class="font-bold">META</span><span class="text-xs">+3.1%</span>
+                                </div>
+                                <div
+                                    class="heatmap-cell bg-red-600/90 rounded p-2 text-white flex flex-col justify-center items-center col-span-1 row-span-1 cursor-pointer">
+                                    <span class="font-bold">NFLX</span><span class="text-xs">-3.2%</span>
+                                </div>
+                                <div
+                                    class="heatmap-cell bg-emerald-400/80 rounded p-2 text-white flex flex-col justify-center items-center col-span-1 row-span-1 cursor-pointer">
+                                    <span class="font-bold">AMD</span><span class="text-xs">+1.5%</span>
+                                </div>
+                                <div
+                                    class="heatmap-cell bg-red-500/70 rounded p-2 text-white flex flex-col justify-center items-center col-span-3 row-span-1 cursor-pointer">
+                                    <span class="font-bold">Healthcare Basket</span><span class="text-xs">-1.2%</span>
+                                </div>
+                                <div
+                                    class="heatmap-cell bg-emerald-700/90 rounded p-2 text-white flex flex-col justify-center items-center col-span-5 row-span-1 cursor-pointer flex-row gap-4">
+                                    <span class="text-[10px] uppercase opacity-70">Momentum Factor</span>
+                                    <span class="font-bold">Long Term Trend: Bullish</span>
+                                    <span class="text-xs bg-white/20 px-1 rounded">+0.8% today</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right Column: Live Stream / Events -->
+                        <div class="col-span-12 lg:col-span-4 glass-panel rounded-lg p-4 flex flex-col h-[500px]">
+                            <div class="flex justify-between items-center mb-3">
+                                <div class="flex items-center gap-3">
+                                    <h2 class="font-head text-sm font-bold text-textMain" id="rightPanelTitle">Live Data
+                                        Stream</h2>
+                                    <div class="flex bg-bgSoft rounded p-0.5 border border-borderSubtle">
+                                        <button onclick="toggleRightPanel('stream')" id="btn-stream"
+                                            class="px-3 py-1 text-[10px] font-bold rounded bg-bgPanel text-textMain shadow-sm transition-all">Stream</button>
+                                        <button onclick="toggleRightPanel('events')" id="btn-events"
+                                            class="px-3 py-1 text-[10px] font-bold rounded text-textMuted hover:text-textMain transition-all">Events</button>
+                                    </div>
+                                </div>
+                                <span class="text-[10px] text-accentSecondary animate-pulse">● Live</span>
+                            </div>
+
+                            <!-- Panel: Live Stream -->
+                            <div id="panel-stream" class="flex-1 overflow-y-auto space-y-2 pr-1 custom-scroll">
+                                <!-- Real-time Analysis (Pinned) -->
+                                <div
+                                    class="p-3 bg-accentPrimary/10 border border-accentPrimary/30 rounded relative overflow-hidden">
+                                    <div class="absolute top-0 right-0 p-1">
+                                        <span class="flex h-2 w-2">
+                                            <span
+                                                class="animate-ping absolute inline-flex h-full w-full rounded-full bg-accentPrimary opacity-75"></span>
+                                            <span
+                                                class="relative inline-flex rounded-full h-2 w-2 bg-accentPrimary"></span>
+                                        </span>
+                                    </div>
+                                    <div class="flex justify-between items-start mb-1">
+                                        <span class="text-[9px] font-bold text-accentPrimary">REAL-TIME ANALYSIS</span>
+                                        <span class="text-[9px] text-textMuted font-mono">Active Event</span>
+                                    </div>
+                                    <p class="text-xs text-textMain">
+                                        <span class="block font-bold mb-0.5 text-accentSecondary">CB Consumer Confidence
+                                            (In Progress)</span>
+                                        Reading coming in hot at 105.2 (Exp: 104.0). <span
+                                            class="text-accentSecondary font-bold">Bullish for Retail (XRT)</span>.
+                                        Algorithms buying AMZN, WMT.
+                                    </p>
+                                </div>
+
+                                <!-- Item 1 -->
+                                <div
+                                    class="p-3 bg-bgSoft/50 hover:bg-bgSoft rounded border border-borderSubtle transition-colors cursor-pointer group">
+                                    <div class="flex justify-between items-start mb-1">
+                                        <span
+                                            class="text-[9px] font-bold text-[#1DA1F2] bg-[#1DA1F2]/10 px-1.5 py-0.5 rounded border border-[#1DA1F2]/20">TWITTER
+                                            (X)</span>
+                                        <span class="text-[9px] text-textMuted font-mono">Just now</span>
+                                    </div>
+                                    <p class="text-xs text-textMain group-hover:text-[#1DA1F2] transition-colors">
+                                        <span class="block font-bold mb-0.5 text-accentSecondary">TSLA Breakout
+                                            Alert</span>
+                                        <strong>@StockWhale:</strong> $TSLA breaking out <span
+                                            class="text-accentSecondary font-bold">above 250</span> on massive volume.
+                                        <span class="text-accentSecondary font-bold">Algo buy triggers detected.</span>
+                                    </p>
+                                </div>
+                                <!-- Item 2 -->
+                                <div
+                                    class="p-3 bg-bgSoft/50 hover:bg-bgSoft rounded border border-borderSubtle transition-colors cursor-pointer group">
+                                    <div class="flex justify-between items-start mb-1">
+                                        <span
+                                            class="text-[9px] font-bold text-[#FF69B4] bg-[#FF69B4]/10 px-1.5 py-0.5 rounded border border-[#FF69B4]/20">TRUTH
+                                            SOCIAL</span>
+                                        <span class="text-[9px] text-textMuted font-mono">2m ago</span>
+                                    </div>
+                                    <p class="text-xs text-textMain group-hover:text-[#FF69B4] transition-colors">
+                                        <span class="block font-bold mb-0.5 text-accentSecondary">Crypto Policy
+                                            Shift</span>
+                                        <strong>DJT:</strong> "Big announcements coming for Crypto! USA will be the
+                                        crypto capital!"
+                                        <br><span class="text-[10px] text-textMuted italic mt-1 block">AI Summary:
+                                            <span class="text-accentSecondary font-bold">Positive signal</span> for
+                                            Bitcoin/Crypto stocks.</span>
+                                    </p>
+                                </div>
+                                <!-- Item 3 -->
+                                <div
+                                    class="p-3 bg-bgSoft/50 hover:bg-bgSoft rounded border border-borderSubtle transition-colors cursor-pointer group">
+                                    <div class="flex justify-between items-start mb-1">
+                                        <span
+                                            class="text-[9px] font-bold text-[#FF9900] bg-[#FF9900]/10 px-1.5 py-0.5 rounded border border-[#FF9900]/20">BLOOMBERG</span>
+                                        <span class="text-[9px] text-textMuted font-mono">5m ago</span>
+                                    </div>
+                                    <p class="text-xs text-textMain group-hover:text-[#FF9900] transition-colors">
+                                        <span class="block font-bold mb-0.5 text-accentSecondary">OPEC+ Production
+                                            Cuts</span>
+                                        <strong>Breaking:</strong> OPEC+ agrees to extend voluntary production cuts
+                                        until Q2 2025.
+                                        <br><span class="text-[10px] text-textMuted italic mt-1 block">AI Summary:
+                                            <span class="text-accentSecondary font-bold">Bullish</span> for Oil (USO,
+                                            XLE).</span>
+                                    </p>
+                                </div>
+                                <!-- Item 4 -->
+                                <div
+                                    class="p-3 bg-bgSoft/50 hover:bg-bgSoft rounded border border-borderSubtle transition-colors cursor-pointer group">
+                                    <div class="flex justify-between items-start mb-1">
+                                        <span
+                                            class="text-[9px] font-bold text-emerald-500 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20">THE
+                                            FLY</span>
+                                        <span class="text-[9px] text-textMuted font-mono">12m ago</span>
+                                    </div>
+                                    <p class="text-xs text-textMain group-hover:text-emerald-500 transition-colors">
+                                        <span class="block font-bold mb-0.5 text-accentSecondary">NVDA Target
+                                            Raise</span>
+                                        <strong>NVDA:</strong> Goldman Sachs raises PT to <span
+                                            class="text-accentSecondary font-bold">$165</span> (from $150). Cites
+                                        "Unabated AI Demand".
+                                    </p>
+                                </div>
+                                <!-- Item 5 -->
+                                <div
+                                    class="p-3 bg-bgSoft/50 hover:bg-bgSoft rounded border border-borderSubtle transition-colors cursor-pointer group">
+                                    <div class="flex justify-between items-start mb-1">
+                                        <span
+                                            class="text-[9px] font-bold text-purple-500 bg-purple-500/10 px-1.5 py-0.5 rounded border border-purple-500/20">DARK
+                                            POOL</span>
+                                        <span class="text-[9px] text-textMuted font-mono">24m ago</span>
+                                    </div>
+                                    <p class="text-xs text-textMain group-hover:text-purple-500 transition-colors">
+                                        <span class="block font-bold mb-0.5 text-accentSecondary">AMD Dark Pool
+                                            Print</span>
+                                        <strong>AMD:</strong> Block trade of 1.2M shares printed at $175.50 (<span
+                                            class="text-accentSecondary font-bold">Above Ask</span>).
+                                        <span class="text-accentSecondary font-bold">Bullish flow.</span>
+                                    </p>
+                                </div>
+                                <!-- Item 6: Bearish News -->
+                                <div
+                                    class="p-3 bg-bgSoft/50 hover:bg-bgSoft rounded border border-borderSubtle transition-colors cursor-pointer group">
+                                    <div class="flex justify-between items-start mb-1">
+                                        <span
+                                            class="text-[9px] font-bold text-accentAlert bg-accentAlert/10 px-1.5 py-0.5 rounded border border-accentAlert/20">REUTERS</span>
+                                        <span class="text-[9px] text-textMuted font-mono">35m ago</span>
+                                    </div>
+                                    <p class="text-xs text-textMain group-hover:text-accentAlert transition-colors">
+                                        <span class="block font-bold mb-0.5 text-accentAlert">SMCI Accounting
+                                            Probe</span>
+                                        <strong>Breaking:</strong> DOJ opens investigation into accounting practices.
+                                        Stock down 8% pre-market.
+                                        <span class="text-accentAlert font-bold">High Risk.</span>
+                                    </p>
+                                </div>
+                                <!-- Item 7: Bearish Crypto -->
+                                <div
+                                    class="p-3 bg-bgSoft/50 hover:bg-bgSoft rounded border border-borderSubtle transition-colors cursor-pointer group">
+                                    <div class="flex justify-between items-start mb-1">
+                                        <span
+                                            class="text-[9px] font-bold text-accentAlert bg-accentAlert/10 px-1.5 py-0.5 rounded border border-accentAlert/20">COINDESK</span>
+                                        <span class="text-[9px] text-textMuted font-mono">42m ago</span>
+                                    </div>
+                                    <p class="text-xs text-textMain group-hover:text-accentAlert transition-colors">
+                                        <span class="block font-bold mb-0.5 text-accentAlert">Miner Capitulation</span>
+                                        <strong>Bitcoin:</strong> Hash rate drops 5% as unprofitable miners shut down.
+                                        <span class="text-accentAlert font-bold">Sell pressure increasing.</span>
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Panel: Events (Hidden by default) -->
+                            <div id="panel-events" class="hidden flex-1 overflow-y-auto space-y-2 pr-1 custom-scroll">
+                                <div
+                                    class="p-3 bg-bgSoft/50 hover:bg-bgSoft rounded border border-borderSubtle transition-colors cursor-pointer group">
+                                    <div class="flex justify-between items-start mb-1">
+                                        <span
+                                            class="text-[9px] font-bold text-accentPrimary bg-accentPrimary/10 px-1.5 py-0.5 rounded border border-accentPrimary/20">10:00
+                                            AM EST</span>
+                                        <span class="text-[9px] text-textMuted font-mono">Starts in 2h 15m</span>
+                                    </div>
+                                    <div class="text-xs text-textMain group-hover:text-accentPrimary transition-colors">
+                                        <span class="block font-bold mb-1.5">CB Consumer Confidence</span>
+                                        <ul class="space-y-1 text-[11px] leading-snug">
+                                            <li class="flex gap-1.5"><span
+                                                    class="text-accentSecondary font-bold min-w-[40px]">Bullish:</span>
+                                                <span
+                                                    class="text-textMuted group-hover:text-textMain transition-colors">Reading
+                                                    > 105.0. XRT Rally.</span>
+                                            </li>
+                                            <li class="flex gap-1.5"><span
+                                                    class="text-accentAlert font-bold min-w-[40px]">Bearish:</span>
+                                                <span
+                                                    class="text-textMuted group-hover:text-textMain transition-colors">Reading
+                                                    < 98.0. Retail Drop.</span>
+                                            </li>
+                                            <li class="flex gap-1.5"><span
+                                                    class="text-textMain font-bold min-w-[40px]">Impact:</span> <span
+                                                    class="text-textMuted group-hover:text-textMain transition-colors">High
+                                                    Volatility in XLY.</span></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                <div
+                                    class="p-3 bg-bgSoft/50 hover:bg-bgSoft rounded border border-borderSubtle transition-colors cursor-pointer group">
+                                    <div class="flex justify-between items-start mb-1">
+                                        <span
+                                            class="text-[9px] font-bold text-accentPrimary bg-accentPrimary/10 px-1.5 py-0.5 rounded border border-accentPrimary/20">02:00
+                                            PM EST</span>
+                                        <span class="text-[9px] text-textMuted font-mono">Starts in 6h 15m</span>
+                                    </div>
+                                    <div class="text-xs text-textMain group-hover:text-accentPrimary transition-colors">
+                                        <span class="block font-bold mb-1.5">FOMC Minutes</span>
+                                        <ul class="space-y-1 text-[11px] leading-snug">
+                                            <li class="flex gap-1.5"><span
+                                                    class="text-accentSecondary font-bold min-w-[40px]">Bullish:</span>
+                                                <span
+                                                    class="text-textMuted group-hover:text-textMain transition-colors">Dovish
+                                                    hints. IWM Rally.</span>
+                                            </li>
+                                            <li class="flex gap-1.5"><span
+                                                    class="text-accentAlert font-bold min-w-[40px]">Bearish:</span>
+                                                <span
+                                                    class="text-textMuted group-hover:text-textMain transition-colors">Hawkish
+                                                    tone. QQQ Drop.</span>
+                                            </li>
+                                            <li class="flex gap-1.5"><span
+                                                    class="text-textMain font-bold min-w-[40px]">Impact:</span> <span
+                                                    class="text-textMuted group-hover:text-textMain transition-colors">Rate-sensitive
+                                                    sectors react.</span></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                <div
+                                    class="p-3 bg-bgSoft/50 hover:bg-bgSoft rounded border border-borderSubtle transition-colors cursor-pointer group">
+                                    <div class="flex justify-between items-start mb-1">
+                                        <span
+                                            class="text-[9px] font-bold text-accentPrimary bg-accentPrimary/10 px-1.5 py-0.5 rounded border border-accentPrimary/20">04:30
+                                            PM EST</span>
+                                        <span class="text-[9px] text-textMuted font-mono">Starts in 8h 45m</span>
+                                    </div>
+                                    <div class="text-xs text-textMain group-hover:text-accentPrimary transition-colors">
+                                        <span class="block font-bold mb-1.5">API Oil Inventories</span>
+                                        <ul class="space-y-1 text-[11px] leading-snug">
+                                            <li class="flex gap-1.5"><span
+                                                    class="text-accentSecondary font-bold min-w-[40px]">Bullish:</span>
+                                                <span
+                                                    class="text-textMuted group-hover:text-textMain transition-colors">Drawdown
+                                                    > 2M. XLE Breakout.</span>
+                                            </li>
+                                            <li class="flex gap-1.5"><span
+                                                    class="text-accentAlert font-bold min-w-[40px]">Bearish:</span>
+                                                <span
+                                                    class="text-textMuted group-hover:text-textMain transition-colors">Unexpected
+                                                    build. Oil Dip.</span>
+                                            </li>
+                                            <li class="flex gap-1.5"><span
+                                                    class="text-textMain font-bold min-w-[40px]">Impact:</span> <span
+                                                    class="text-textMuted group-hover:text-textMain transition-colors">Direct
+                                                    correlation with USO.</span></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                <div
+                                    class="p-3 bg-bgSoft/50 hover:bg-bgSoft rounded border border-borderSubtle transition-colors cursor-pointer group">
+                                    <div class="flex justify-between items-start mb-1">
+                                        <span
+                                            class="text-[9px] font-bold text-accentPrimary bg-accentPrimary/10 px-1.5 py-0.5 rounded border border-accentPrimary/20">08:00
+                                            PM EST</span>
+                                        <span class="text-[9px] text-textMuted font-mono">Starts in 12h 15m</span>
+                                    </div>
+                                    <div class="text-xs text-textMain group-hover:text-accentPrimary transition-colors">
+                                        <span class="block font-bold mb-1.5">Asian Market Open</span>
+                                        <ul class="space-y-1 text-[11px] leading-snug">
+                                            <li class="flex gap-1.5"><span
+                                                    class="text-accentSecondary font-bold min-w-[40px]">Bullish:</span>
+                                                <span
+                                                    class="text-textMuted group-hover:text-textMain transition-colors">Nikkei
+                                                    > 1%. Risk-on.</span>
+                                            </li>
+                                            <li class="flex gap-1.5"><span
+                                                    class="text-accentAlert font-bold min-w-[40px]">Bearish:</span>
+                                                <span
+                                                    class="text-textMuted group-hover:text-textMain transition-colors">Yen
+                                                    strengthens. Carry unwind.</span>
+                                            </li>
+                                            <li class="flex gap-1.5"><span
+                                                    class="text-textMain font-bold min-w-[40px]">Impact:</span> <span
+                                                    class="text-textMuted group-hover:text-textMain transition-colors">Sets
+                                                    tone for US pre-market.</span></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Screener -->
+                    <div class="glass-panel rounded-lg p-1">
+                        <div
+                            class="bg-bgSoft/50 p-3 rounded-t-lg border-b border-borderSubtle flex justify-between items-center">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-accentPrimary"></span>
+                                <h3 class="font-head font-bold text-sm text-textMain">AI Opportunity Screener</h3>
+                            </div>
+                            <button class="text-[10px] text-accentPrimary hover:underline">View Saved Screens</button>
+                        </div>
+                        <div class="p-4 bg-bgPanel">
+                            <div class="relative mb-4">
+                                <textarea
+                                    class="w-full h-16 bg-bgBody border border-borderSubtle rounded p-3 text-sm text-textMain focus:outline-none focus:border-accentPrimary resize-none font-mono"
+                                    placeholder="Describe your criteria (e.g. 'Find undervalued tech stocks with option spikes and positive Trump mentions')"></textarea>
+                                <button
+                                    class="absolute right-2 bottom-2 bg-accentPrimary hover:brightness-110 text-white px-3 py-1 rounded text-xs font-bold shadow transition-colors">Scan
+                                    Market</button>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-xs">
+                                    <thead class="text-[10px] uppercase text-textMuted border-b border-borderSubtle">
+                                        <tr>
+                                            <th class="px-4 py-2">Ticker</th>
+                                            <th class="px-4 py-2">Last</th>
+                                            <th class="px-4 py-2">Signal Strength</th>
+                                            <th class="px-4 py-2">AI Rationale (Natural Language)</th>
+                                            <th class="px-4 py-2">Volume vs Avg</th>
+                                            <th class="px-4 py-2 text-right">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-borderSubtle text-textMain">
+                                        <tr class="hover:bg-bgSoft/50 transition-colors">
+                                            <td class="px-4 py-3 font-bold text-accentPrimary">PLTR</td>
+                                            <td class="px-4 py-3 font-mono">$24.50</td>
+                                            <td class="px-4 py-3">
+                                                <div class="w-24 h-1.5 bg-gray-700 rounded-full overflow-hidden">
+                                                    <div class="h-full bg-emerald-500" style="width: 94%"></div>
+                                                </div>
+                                            </td>
+                                            <td class="px-4 py-3 text-xs text-textMuted">
+                                                "<span class="text-accentSecondary font-bold">Undervalued</span>
+                                                relative to new gov contracts; Option volume spike in $30
+                                                calls indicates <span class="text-accentSecondary font-bold">insider
+                                                    bullishness</span>."
+                                            </td>
+                                            <td class="px-4 py-3 font-mono text-emerald-500">+215%</td>
+                                            <td class="px-4 py-3 text-right"><button onclick="setTab('quant')"
+                                                    class="text-accentPrimary hover:text-white border border-accentPrimary hover:bg-accentPrimary px-2 py-0.5 rounded transition-colors">Build
+                                                    Algo</button></td>
+                                        </tr>
+                                        <tr class="hover:bg-bgSoft/50 transition-colors">
+                                            <td class="px-4 py-3 font-bold text-accentPrimary">COIN</td>
+                                            <td class="px-4 py-3 font-mono">$180.20</td>
+                                            <td class="px-4 py-3">
+                                                <div class="w-24 h-1.5 bg-gray-700 rounded-full overflow-hidden">
+                                                    <div class="h-full bg-emerald-500" style="width: 88%"></div>
+                                                </div>
+                                            </td>
+                                            <td class="px-4 py-3 text-xs text-textMuted">
+                                                "Tracking <span class="text-accentSecondary font-bold">Bitcoin
+                                                    breakout</span>; High correlation with crypto inflows and
+                                                <span class="text-accentSecondary font-bold">positive sentiment</span>
+                                                on Truth Social."
+                                            </td>
+                                            <td class="px-4 py-3 font-mono text-emerald-500">+145%</td>
+                                            <td class="px-4 py-3 text-right"><button onclick="setTab('quant')"
+                                                    class="text-accentPrimary hover:text-white border border-accentPrimary hover:bg-accentPrimary px-2 py-0.5 rounded transition-colors">Build
+                                                    Algo</button></td>
+                                        </tr>
+                                        <tr class="hover:bg-bgSoft/50 transition-colors">
+                                            <td class="px-4 py-3 font-bold text-accentPrimary">SOFI</td>
+                                            <td class="px-4 py-3 font-mono">$9.15</td>
+                                            <td class="px-4 py-3">
+                                                <div class="w-24 h-1.5 bg-gray-700 rounded-full overflow-hidden">
+                                                    <div class="h-full bg-emerald-500" style="width: 76%"></div>
+                                                </div>
+                                            </td>
+                                            <td class="px-4 py-3 text-xs text-textMuted">
+                                                "<span class="text-accentSecondary font-bold">Oversold</span> RSI(14) <
+                                                    25 while fundamentals remain strong; Potential short squeeze
+                                                    candidate." </td>
+                                            <td class="px-4 py-3 font-mono text-emerald-500">+85%</td>
+                                            <td class="px-4 py-3 text-right"><button onclick="setTab('quant')"
+                                                    class="text-accentPrimary hover:text-white border border-accentPrimary hover:bg-accentPrimary px-2 py-0.5 rounded transition-colors">Build
+                                                    Algo</button></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </main>
+
+                <!-- 02 QUANT LAB -->
+                <main id="view-quant" class="flex-1 overflow-hidden p-4 grid grid-cols-12 gap-4 fade-in hidden">
+                    <!-- Strategy Config -->
+                    <div class="col-span-12 md:col-span-4 flex flex-col gap-4 h-full overflow-hidden">
+                        <div class="glass-panel rounded-lg flex flex-col flex-1 overflow-hidden">
+                            <div class="p-3 border-b border-borderSubtle bg-bgSoft/30">
+                                <h3 class="font-head font-bold text-xs text-textMain uppercase">Strategy Designer
+                                    (Agentic)</h3>
+                            </div>
+                            <div class="flex-1 p-3 overflow-y-auto bg-bgBody/50 font-mono text-xs space-y-3">
+                                <div class="text-textMuted">> User: Create a mean reversion strategy for PLTR. 15m
+                                    timeframe.</div>
+                                <div class="text-textMuted">> User: Entry: Price < Lower BB (2SD). Exit: Price> MA(20).
+                                        Stop: 2%.</div>
+                                <div
+                                    class="text-accentPrimary border-l-2 border-accentPrimary pl-2 py-1 bg-accentPrimary/5">
+                                    > Lumina: Analyzing parameters...
+                                    <br>Target: PLTR
+                                    <br>Type: Mean Reversion
+                                    <br>Risk: Static Stop (2%)
+                                    <br>Generating Python code...
+                                </div>
+                            </div>
+                            <div class="p-3 border-t border-borderSubtle bg-bgPanel">
+                                <textarea
+                                    class="w-full h-20 bg-bgBody border border-borderSubtle rounded p-2 text-xs text-textMain focus:outline-none focus:border-accentPrimary resize-none mb-2"
+                                    placeholder="Refine strategy (e.g., 'Add a volume filter > 1M')..."></textarea>
+                                <button onclick="updateBacktest()"
+                                    class="w-full py-2 rounded bg-accentPrimary text-white text-xs font-bold hover:brightness-110 shadow-lg shadow-blue-500/20">Generate
+                                    & Backtest</button>
+                            </div>
+                        </div>
+
+                        <div class="glass-panel rounded-lg p-4">
+                            <h3 class="font-head font-bold text-xs text-textMain uppercase mb-3">Key Performance
+                                Indicators</h3>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div class="p-2 bg-bgSoft/50 rounded border border-borderSubtle">
+                                    <div class="text-[9px] text-textMuted uppercase">Sharpe Ratio</div>
+                                    <div class="text-lg font-mono font-bold text-accentSecondary">2.45</div>
+                                </div>
+                                <div class="p-2 bg-bgSoft/50 rounded border border-borderSubtle">
+                                    <div class="text-[9px] text-textMuted uppercase">Max Drawdown</div>
+                                    <div class="text-lg font-mono font-bold text-accentAlert">-8.2%</div>
+                                </div>
+                                <div class="p-2 bg-bgSoft/50 rounded border border-borderSubtle">
+                                    <div class="text-[9px] text-textMuted uppercase">Ann. Return</div>
+                                    <div class="text-lg font-mono font-bold text-accentPrimary">+32.4%</div>
+                                </div>
+                                <div class="p-2 bg-bgSoft/50 rounded border border-borderSubtle">
+                                    <div class="text-lg font-mono font-bold text-textMain">64%</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Code & Viz -->
+                    <div class="col-span-12 md:col-span-8 flex flex-col gap-4 h-full overflow-hidden">
+                        <div
+                            class="glass-panel rounded-lg flex flex-col h-1/2 overflow-hidden border border-borderSubtle">
+                            <div
+                                class="bg-bgSoft/30 border-b border-borderSubtle px-4 py-2 flex justify-between items-center">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-mono text-[10px] text-textMuted">strategy_pltr_mean_rev.py</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <button class="text-[10px] text-textMuted hover:text-textMain">Copy</button>
+                                    <span
+                                        class="text-[10px] text-emerald-500 font-bold border border-emerald-500/30 bg-emerald-500/10 px-1.5 rounded">●
+                                        Validated</span>
+                                </div>
+                            </div>
+                            <div class="bg-[#0d1117] p-4 overflow-y-auto flex-1 code-editor text-xs">
+                                <span class="text-purple-400">import</span> backtrader <span
+                                    class="text-purple-400">as</span> bt<br><br>
+                                <span class="text-purple-400">class</span> <span
+                                    class="text-yellow-300">MeanReversion</span>(<span
+                                    class="text-blue-300">bt.Strategy</span>):<br>
+                                &nbsp;&nbsp;params = (('period', 20), ('dev', 2),)<br><br>
+                                &nbsp;&nbsp;<span class="text-purple-400">def</span> <span
+                                    class="text-blue-300">__init__</span>(self):<br>
+                                &nbsp;&nbsp;&nbsp;&nbsp;self.bb = <span
+                                    class="text-blue-300">bt.indicators.BollingerBands</span>(self.data.close,
+                                period=self.p.period, devfactor=self.p.dev)<br>
+                                &nbsp;&nbsp;&nbsp;&nbsp;self.sma = <span
+                                    class="text-blue-300">bt.indicators.SMA</span>(self.data.close,
+                                period=self.p.period)<br><br>
+                                &nbsp;&nbsp;<span class="text-purple-400">def</span> <span
+                                    class="text-blue-300">next</span>(self):<br>
+                                &nbsp;&nbsp;&nbsp;&nbsp;<span class="text-gray-500"># Check for open orders</span><br>
+                                &nbsp;&nbsp;&nbsp;&nbsp;<span class="text-purple-400">if</span> self.order:<br>
+                                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="text-purple-400">return</span><br><br>
+                                &nbsp;&nbsp;&nbsp;&nbsp;<span class="text-gray-500"># Entry Logic: Close below Lower
+                                    Band</span><br>
+                                &nbsp;&nbsp;&nbsp;&nbsp;<span class="text-purple-400">if</span> <span
+                                    class="text-purple-400">not</span> self.position:<br>
+                                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="text-purple-400">if</span>
+                                self.data.close[0] < self.bb.lines.bot[0]:<br>
+                                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;self.order = self.<span
+                                        class="text-blue-300">buy</span>()<br>
+                                    &nbsp;&nbsp;&nbsp;&nbsp;<span class="text-gray-500"># Exit Logic: Close above
+                                        SMA</span><br>
+                                    &nbsp;&nbsp;&nbsp;&nbsp;<span class="text-purple-400">else</span>:<br>
+                                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="text-purple-400">if</span>
+                                    self.data.close[0] > self.sma[0]:<br>
+                                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;self.order = self.<span
+                                        class="text-blue-300">close</span>()<br>
+                            </div>
+                        </div>
+
+                        <div class="glass-panel rounded-lg flex flex-col h-1/2 p-4">
+                            <div class="flex justify-between items-center mb-2">
+                                <h3 class="font-head font-bold text-xs text-textMain uppercase">Equity Curve (In-Sample)
+                                </h3>
+                                <span class="text-[10px] text-textMuted">Benchmark: SPY</span>
+                            </div>
+                            <div class="relative flex-1">
+                                <canvas id="backtestChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </main>
+
+                <!-- 03 EXECUTION (TRADE DESK) -->
+                <main id="view-execution" class="flex-1 overflow-hidden p-4 flex flex-col gap-4 fade-in hidden">
+                    <!-- Ticker Tape -->
+                    <div
+                        class="glass-panel px-4 py-2 rounded-lg flex gap-8 overflow-hidden whitespace-nowrap text-xs font-mono border-l-4 border-l-accentPrimary shrink-0">
+                        <span class="text-textMuted">ES_F <span class="text-accentSecondary font-bold">4150.25
+                                ▲</span></span>
+                        <span class="text-textMuted">NQ_F <span class="text-accentSecondary font-bold">14320.50
+                                ▲</span></span>
+                        <span class="text-textMuted">BTCUSD <span class="text-accentAlert font-bold">64200.00
+                                ▼</span></span>
+                        <span class="text-textMuted">CL_F <span class="text-accentSecondary font-bold">78.40
+                                ▲</span></span>
+                        <span class="text-textMuted">VIX <span class="text-accentAlert font-bold">14.20 ▼</span></span>
+                        <span class="text-textMuted">EURUSD <span class="text-textMain">1.0850 -</span></span>
+                    </div>
+
+                    <div class="flex-1 grid grid-cols-12 gap-4 min-h-0">
+                        <!-- Order Ticket & Compliance -->
+                        <div class="col-span-12 lg:col-span-3 flex flex-col gap-4 h-full">
+                            <div class="glass-panel rounded-lg p-4 bg-bgPanel">
+                                <h3 class="font-head font-bold text-sm text-textMain mb-4 flex items-center gap-2">
+                                    <span class="w-2 h-2 rounded-full bg-accentSecondary animate-pulse"></span> Order
+                                    Entry
+                                </h3>
+                                <div class="space-y-3">
+                                    <div>
+                                        <label class="text-[10px] uppercase text-textMuted font-bold">Symbol</label>
+                                        <div class="relative">
+                                            <input type="text"
+                                                class="w-full bg-bgBody border border-borderSubtle rounded p-2 text-sm font-bold text-textMain uppercase"
+                                                value="NVDA">
+                                            <span class="absolute right-2 top-2 text-[10px] text-accentSecondary">Hard
+                                                to Borrow: No</span>
+                                        </div>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <div>
+                                            <label class="text-[10px] uppercase text-textMuted font-bold">Side</label>
+                                            <select
+                                                class="w-full bg-bgBody border border-borderSubtle rounded p-2 text-sm text-textMain font-bold">
+                                                <option class="text-accentSecondary">BUY</option>
+                                                <option class="text-accentAlert">SELL</option>
+                                                <option class="text-accentAlert">SHORT</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="text-[10px] uppercase text-textMuted font-bold">Type</label>
+                                            <select
+                                                class="w-full bg-bgBody border border-borderSubtle rounded p-2 text-sm text-textMain">
+                                                <option>Limit</option>
+                                                <option>Market</option>
+                                                <option>Stop Lmt</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <div>
+                                            <label class="text-[10px] uppercase text-textMuted font-bold">Qty</label>
+                                            <input type="number"
+                                                class="w-full bg-bgBody border border-borderSubtle rounded p-2 text-sm text-textMain"
+                                                value="1000">
+                                        </div>
+                                        <div>
+                                            <label class="text-[10px] uppercase text-textMuted font-bold">Price</label>
+                                            <input type="number"
+                                                class="w-full bg-bgBody border border-borderSubtle rounded p-2 text-sm text-textMain"
+                                                value="135.50">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="text-[10px] uppercase text-textMuted font-bold">Algo /
+                                            Route</label>
+                                        <select
+                                            class="w-full bg-bgBody border border-borderSubtle rounded p-2 text-sm text-textMain">
+                                            <option>VWAP (Goldman)</option>
+                                            <option>TWAP (Morgan Stanley)</option>
+                                            <option>Dark Aggregator</option>
+                                            <option>POV (Participation)</option>
+                                        </select>
+                                    </div>
+
+                                    <!-- Pre-Trade Analytics -->
+                                    <div class="p-2 bg-bgSoft/50 rounded border border-borderSubtle space-y-1">
+                                        <div class="flex justify-between text-[10px]">
+                                            <span class="text-textMuted">Est. Impact:</span>
+                                            <span class="text-textMain">2.4 bps</span>
+                                        </div>
+                                        <div class="flex justify-between text-[10px]">
+                                            <span class="text-textMuted">ADV %:</span>
+                                            <span class="text-textMain">0.05%</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="pt-2">
+                                        <button
+                                            class="w-full py-2.5 rounded bg-accentSecondary hover:brightness-110 text-white font-bold text-sm shadow-lg shadow-emerald-500/20 transition-all">SUBMIT
+                                            ORDER</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Compliance Widget (New Feature) -->
+                            <div class="glass-panel rounded-lg p-4 flex-1">
+                                <h3 class="font-head font-bold text-xs text-textMain uppercase mb-3 text-textMuted">
+                                    Pre-Trade Checks</h3>
+                                <div class="space-y-2">
+                                    <div
+                                        class="flex items-center justify-between p-2 bg-bgSoft/30 rounded border border-borderSubtle">
+                                        <span class="text-[10px] text-textMuted">Restricted List</span>
+                                        <span class="text-[10px] font-bold text-accentSecondary">PASS</span>
+                                    </div>
+                                    <div
+                                        class="flex items-center justify-between p-2 bg-bgSoft/30 rounded border border-borderSubtle">
+                                        <span class="text-[10px] text-textMuted">Buying Power</span>
+                                        <span class="text-[10px] font-bold text-accentSecondary">PASS</span>
+                                    </div>
+                                    <div
+                                        class="flex items-center justify-between p-2 bg-bgSoft/30 rounded border border-borderSubtle">
+                                        <span class="text-[10px] text-textMuted">Concentration &lt; 5%</span>
+                                        <span class="text-[10px] font-bold text-accentGold">WARN (4.8%)</span>
+                                    </div>
+                                    <div
+                                        class="flex items-center justify-between p-2 bg-bgSoft/30 rounded border border-borderSubtle">
+                                        <span class="text-[10px] text-textMuted">Wash Sale</span>
+                                        <span class="text-[10px] font-bold text-accentSecondary">PASS</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Live Blotter & TCA -->
+                        <div class="col-span-12 lg:col-span-9 glass-panel rounded-lg p-1 flex flex-col">
+                            <div
+                                class="bg-bgSoft/30 p-3 border-b border-borderSubtle flex justify-between items-center">
+                                <h3 class="font-head font-bold text-sm text-textMain">Execution Blotter (EMS)</h3>
+                                <div class="flex gap-2">
+                                    <button
+                                        class="text-[10px] px-2 py-1 rounded bg-bgBody border border-borderSubtle text-textMain">Active
+                                        (12)</button>
+                                    <button
+                                        class="text-[10px] px-2 py-1 rounded bg-transparent text-textMuted hover:text-textMain">Filled
+                                        (45)</button>
+                                </div>
+                            </div>
+                            <div class="flex-1 overflow-auto bg-bgPanel">
+                                <table class="w-full text-left text-xs whitespace-nowrap">
+                                    <thead
+                                        class="bg-bgSoft text-[10px] text-textMuted uppercase font-bold sticky top-0 z-10">
+                                        <tr>
+                                            <th class="p-3 border-b border-borderSubtle">Time</th>
+                                            <th class="p-3 border-b border-borderSubtle">Symbol</th>
+                                            <th class="p-3 border-b border-borderSubtle">Side</th>
+                                            <th class="p-3 border-b border-borderSubtle text-right">Qty</th>
+                                            <th class="p-3 border-b border-borderSubtle text-right">Avg Px</th>
+                                            <th class="p-3 border-b border-borderSubtle text-right">Notional</th>
+                                            <th class="p-3 border-b border-borderSubtle">Algo/Route</th>
+                                            <th class="p-3 border-b border-borderSubtle text-right">Slippage (bps)</th>
+                                            <th class="p-3 border-b border-borderSubtle">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-borderSubtle text-textMain font-mono">
+                                        <tr class="hover:bg-bgSoft/50 transition-colors">
+                                            <td class="p-3">10:42:05</td>
+                                            <td class="p-3 font-bold text-accentPrimary">MSFT</td>
+                                            <td class="p-3 text-accentSecondary">BUY</td>
+                                            <td class="p-3 text-right">5,000</td>
+                                            <td class="p-3 text-right">412.50</td>
+                                            <td class="p-3 text-right text-textMuted">$2.06M</td>
+                                            <td class="p-3">VWAP (GS)</td>
+                                            <td class="p-3 text-right text-accentSecondary">-0.5</td>
+                                            <td class="p-3"><span
+                                                    class="px-1.5 py-0.5 rounded bg-blue-500/10 border border-blue-500/20 text-accentPrimary text-[9px]">Working
+                                                    (45%)</span></td>
+                                        </tr>
+                                        <tr class="hover:bg-bgSoft/50 transition-colors">
+                                            <td class="p-3">10:40:12</td>
+                                            <td class="p-3 font-bold text-accentPrimary">TSLA</td>
+                                            <td class="p-3 text-accentAlert">SELL</td>
+                                            <td class="p-3 text-right">2,500</td>
+                                            <td class="p-3 text-right">175.20</td>
+                                            <td class="p-3 text-right text-textMuted">$438K</td>
+                                            <td class="p-3">Limit</td>
+                                            <td class="p-3 text-right text-textMuted">0.0</td>
+                                            <td class="p-3"><span
+                                                    class="px-1.5 py-0.5 rounded bg-gray-500/10 border border-gray-500/20 text-textMuted text-[9px]">Filled</span>
+                                            </td>
+                                        </tr>
+                                        <tr class="hover:bg-bgSoft/50 transition-colors">
+                                            <td class="p-3">10:38:55</td>
+                                            <td class="p-3 font-bold text-accentPrimary">PLTR</td>
+                                            <td class="p-3 text-accentAlert">SHORT</td>
+                                            <td class="p-3 text-right">10,000</td>
+                                            <td class="p-3 text-right">24.45</td>
+                                            <td class="p-3 text-right text-textMuted">$244K</td>
+                                            <td class="p-3">Arrival (JPM)</td>
+                                            <td class="p-3 text-right text-accentAlert">+1.2</td>
+                                            <td class="p-3"><span
+                                                    class="px-1.5 py-0.5 rounded bg-gray-500/10 border border-gray-500/20 text-textMuted text-[9px]">Filled</span>
+                                            </td>
+                                        </tr>
+                                        <tr class="hover:bg-bgSoft/50 transition-colors">
+                                            <td class="p-3">10:15:30</td>
+                                            <td class="p-3 font-bold text-accentPrimary">ES_F</td>
+                                            <td class="p-3 text-accentSecondary">BUY</td>
+                                            <td class="p-3 text-right">50</td>
+                                            <td class="p-3 text-right">4148.00</td>
+                                            <td class="p-3 text-right text-textMuted">$10.3M</td>
+                                            <td class="p-3">TWAP (MS)</td>
+                                            <td class="p-3 text-right text-accentSecondary">-0.2</td>
+                                            <td class="p-3"><span
+                                                    class="px-1.5 py-0.5 rounded bg-gray-500/10 border border-gray-500/20 text-textMuted text-[9px]">Filled</span>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div
+                                class="p-2 border-t border-borderSubtle bg-bgSoft/20 flex justify-between text-[10px] text-textMuted">
+                                <span>Total Traded: $24.5M</span>
+                                <span>Avg Slippage: <span class="text-accentSecondary font-bold">-0.3 bps</span> (Beat
+                                    Arrival)</span>
+                            </div>
+                        </div>
+                    </div>
+                </main>
+
+                <!-- 04 RISK & PORTFOLIO -->
+                <main id="view-portfolio" class="flex-1 overflow-y-auto p-4 space-y-4 fade-in hidden">
+                    <!-- Top KPI -->
+                    <div class="grid grid-cols-5 gap-4">
+                        <div
+                            class="glass-panel p-4 rounded-lg flex flex-col justify-between h-20 border-t-2 border-t-accentSecondary">
+                            <span class="text-[10px] text-textMuted uppercase font-bold">Daily PnL (Est)</span>
+                            <div class="font-mono text-2xl font-bold text-accentSecondary">+$4.2M</div>
+                        </div>
+                        <div
+                            class="glass-panel p-4 rounded-lg flex flex-col justify-between h-20 border-t-2 border-t-accentAlert">
+                            <span class="text-[10px] text-textMuted uppercase font-bold">VaR (99%, 1D)</span>
+                            <div class="font-mono text-2xl font-bold text-accentAlert">$12.5M</div>
+                        </div>
+                        <div
+                            class="glass-panel p-4 rounded-lg flex flex-col justify-between h-20 border-t-2 border-t-accentGold">
+                            <span class="text-[10px] text-textMuted uppercase font-bold">Gross Exposure</span>
+                            <div class="font-mono text-2xl font-bold text-accentGold">145%</div>
+                        </div>
+                        <div
+                            class="glass-panel p-4 rounded-lg flex flex-col justify-between h-20 border-t-2 border-t-purple-500">
+                            <span class="text-[10px] text-textMuted uppercase font-bold">Net Exposure</span>
+                            <div class="font-mono text-2xl font-bold text-purple-500">+25%</div>
+                        </div>
+                        <div
+                            class="glass-panel p-4 rounded-lg flex flex-col justify-between h-20 border-t-2 border-t-accentPrimary">
+                            <span class="text-[10px] text-textMuted uppercase font-bold">Sharpe (YTD)</span>
+                            <div class="font-mono text-2xl font-bold text-accentPrimary">2.85</div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-12 gap-4">
+                        <!-- PnL Chart -->
+                        <div class="col-span-12 lg:col-span-6 glass-panel rounded-lg p-5">
+                            <h3 class="font-head font-bold text-sm text-textMain mb-4">Cumulative Alpha Attribution</h3>
+                            <div class="h-64 relative">
+                                <canvas id="pnlChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Counterparty Risk (New Feature) -->
+                        <div class="col-span-12 lg:col-span-3 glass-panel rounded-lg p-5 flex flex-col">
+                            <h3 class="font-head font-bold text-sm text-textMain mb-4">Prime Broker Exposure</h3>
+                            <div class="flex-1 relative">
+                                <canvas id="pbChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Scenario Simulator (New Feature) -->
+                        <div class="col-span-12 lg:col-span-3 glass-panel rounded-lg p-5 flex flex-col">
+                            <h3 class="font-head font-bold text-sm text-textMain mb-4">Scenario Simulator</h3>
+                            <div class="flex-1 flex flex-col gap-6">
+                                <div>
+                                    <div class="flex justify-between text-xs mb-2">
+                                        <span class="text-textMuted">S&P 500 Shock</span>
+                                        <span class="font-mono font-bold text-textMain" id="val-spy">0%</span>
+                                    </div>
+                                    <input type="range" min="-20" max="20" value="0" step="1" class="w-full"
+                                        oninput="updateScenario(this.value, 'spy')">
+                                    <div class="flex justify-between text-[9px] text-textMuted mt-1">
+                                        <span>-20%</span>
+                                        <span>+20%</span>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <div class="flex justify-between text-xs mb-2">
+                                        <span class="text-textMuted">Interest Rate Shock</span>
+                                        <span class="font-mono font-bold text-textMain" id="val-rate">0 bps</span>
+                                    </div>
+                                    <input type="range" min="-100" max="100" value="0" step="25" class="w-full"
+                                        oninput="updateScenario(this.value, 'rate')">
+                                    <div class="flex justify-between text-[9px] text-textMuted mt-1">
+                                        <span>-100bps</span>
+                                        <span>+100bps</span>
+                                    </div>
+                                </div>
+
+                                <div class="mt-auto p-3 bg-bgSoft/50 rounded border border-borderSubtle text-center">
+                                    <div class="text-[10px] text-textMuted uppercase">Projected PnL Impact</div>
+                                    <div class="text-xl font-mono font-bold text-textMain transition-colors duration-300"
+                                        id="scenario-impact">$0.0M</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </main>
+
+                <!-- INVESTOR REPORT MODAL -->
+                <div id="reportModal"
+                    class="fixed inset-0 z-50 hidden modal-overlay flex items-center justify-center p-4">
+                    <div
+                        class="bg-bgPanel w-full max-w-2xl rounded-lg shadow-2xl flex flex-col modal-content border border-borderSubtle">
+                        <div class="p-6 border-b border-borderSubtle flex justify-between items-center">
+                            <div>
+                                <h2 class="font-head text-lg font-bold text-textMain">Investor Reporting Center</h2>
+                                <p class="text-xs text-textMuted">Automated commentary based on monthly performance
+                                    attribution.</p>
+                            </div>
+                            <button onclick="closeInvestorReport()"
+                                class="text-textMuted hover:text-textMain text-xl">×</button>
+                        </div>
+                        <div class="p-6 space-y-4 bg-bgBody/50">
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="space-y-2">
+                                    <label class="text-xs font-bold text-textMain">Report Period</label>
+                                    <select
+                                        class="w-full bg-bgPanel border border-borderSubtle rounded p-2 text-sm text-textMain outline-none focus:border-accentPrimary">
+                                        <option>November 2025</option>
+                                        <option>Q3 2025</option>
+                                    </select>
+                                </div>
+                                <div class="space-y-2">
+                                    <label class="text-xs font-bold text-textMain">Audience</label>
+                                    <select
+                                        class="w-full bg-bgPanel border border-borderSubtle rounded p-2 text-sm text-textMain outline-none focus:border-accentPrimary">
+                                        <option>General LP</option>
+                                        <option>Strategic (Detailed)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2">
+                                <label class="text-xs font-bold text-textMain">Key Themes to Highlight (AI
+                                    Generated)</label>
+                                <textarea
+                                    class="w-full h-24 bg-bgPanel border border-borderSubtle rounded p-3 text-sm resize-none text-textMain focus:border-accentPrimary focus:outline-none"
+                                    placeholder="e.g. Discuss the short squeeze in Tech...">Fund outperformed S&P 500 by 240bps due to strong selection in Semiconductor longs. Volatility arbitrage positions hedged downside risk during CPI release.</textarea>
+                            </div>
+                            <div
+                                class="p-3 bg-accentPrimary/10 border border-accentPrimary/20 rounded text-xs text-textMain">
+                                <strong>AI Preview:</strong> "Dear Partners, In November, the Fund delivered +3.2% net
+                                of fees... Our proprietary mean-reversion models capitalized on heightened volatility in
+                                the semiconductor sector..."
+                            </div>
+                        </div>
+                        <div class="p-4 border-t border-borderSubtle bg-bgPanel flex justify-end gap-2">
+                            <button onclick="closeInvestorReport()"
+                                class="px-4 py-2 text-xs font-bold text-textMuted hover:text-textMain">Cancel</button>
+                            <button
+                                class="px-4 py-2 bg-accentPrimary text-white text-xs font-bold rounded shadow hover:brightness-110 transition-colors">Generate
+                                PDF</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SIDEBAR CHAT -->
+                <aside id="chatPanel"
+                    class="fixed inset-y-0 right-0 w-96 max-w-full bg-bgPanel border-l border-borderSubtle shadow-2xl transform translate-x-full transition-transform duration-300 z-50 flex flex-col">
+                    <div class="p-4 border-b border-borderSubtle bg-bgPanel flex justify-between items-center">
+                        <div class="flex items-center gap-2"><span
+                                class="w-2 h-2 rounded-full bg-accentSecondary animate-pulse"></span>
+                            <h3 class="font-bold text-sm text-textMain">Lumina AI</h3>
+                        </div>
+                        <button onclick="toggleLumina()" class="text-textMuted hover:text-textMain text-lg">×</button>
+                    </div>
+                    <div id="chatHistory" class="flex-1 overflow-y-auto p-4 space-y-4 bg-bgBody">
+                        <div class="flex flex-col gap-1 items-start chat-bubble-enter">
+                            <div
+                                class="bg-bgPanel border border-borderSubtle text-xs p-3 rounded-lg rounded-tl-none shadow-sm max-w-[90%] text-textMain">
+                                <strong>System Ready.</strong><br>Connected to OMS/EMS & Risk Engines.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-4 border-t border-borderSubtle bg-bgPanel flex gap-2">
+                        <input type="text" id="chatInput" placeholder="Ask to hedge, rebalance..."
+                            class="flex-1 bg-bgBody border border-borderSubtle rounded-lg px-3 py-2 text-sm text-textMain focus:border-accentPrimary outline-none"
+                            onkeypress="if(event.key==='Enter') sendChat()">
+                        <button onclick="sendChat()"
+                            class="bg-accentPrimary text-white px-4 py-2 rounded-lg text-xs font-bold hover:brightness-110">Send</button>
+                    </div>
+                </aside>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- STATE MANAGEMENT ---
+        let currentTab = 'research';
+        let backtestChart, pnlChart, pbChart, performanceChart;
+        let currentTheme = 'modern';
+
+        // Chart State
+        let chartState = {
+            view: 'portfolio', // portfolio, NVDA, SMCI, BTC
+        };
+
+        // --- THEME SWITCHER ---
+        function setTheme(theme) {
+            document.body.setAttribute('data-theme', theme);
+            currentTheme = theme;
+
+            // Update Chart Colors
+            const textColor = getComputedStyle(document.body).getPropertyValue('--text-muted').trim();
+            const gridColor = getComputedStyle(document.body).getPropertyValue('--chart-grid').trim();
+
+            Chart.defaults.color = textColor;
+            Chart.defaults.borderColor = gridColor;
+
+            // Re-render charts
+            initCharts();
+        }
+
+        // --- NAVIGATION ---
+        function setTab(tabId) {
+            currentTab = tabId;
+
+            // Update UI
+            document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
+            const activeBtn = document.querySelector(`button[onclick="setTab('${tabId}')"]`);
+            if (activeBtn) activeBtn.classList.add('active');
+
+            document.querySelectorAll('[id^="view-"]').forEach(el => el.classList.add('hidden'));
+            const targetView = document.getElementById(`view-${tabId}`);
+            if (targetView) {
+                targetView.classList.remove('hidden');
+                targetView.classList.remove('fade-in');
+                void targetView.offsetWidth;
+                targetView.classList.add('fade-in');
+            }
+
+            // Init Charts for the tab
+            initCharts();
+        }
+
+        function toggleLumina() { document.getElementById('chatPanel').classList.toggle('translate-x-full'); }
+        function openInvestorReport() { document.getElementById('reportModal').classList.remove('hidden'); }
+        function closeInvestorReport() { document.getElementById('reportModal').classList.add('hidden'); }
+
+        function sendChat() {
+            const inp = document.getElementById('chatInput');
+            const hist = document.getElementById('chatHistory');
+            if (!inp.value.trim()) return;
+            hist.innerHTML += `<div class="flex flex-col gap-1 items-end chat-bubble-enter"><div class="bg-accentPrimary text-white text-xs p-3 rounded-lg rounded-tr-none shadow-sm max-w-[90%]">${inp.value}</div></div>`;
+            inp.value = '';
+            hist.scrollTop = hist.scrollHeight;
+            setTimeout(() => {
+                hist.innerHTML += `<div class="flex flex-col gap-1 items-start chat-bubble-enter"><div class="bg-bgPanel border border-borderSubtle text-xs p-3 rounded-lg rounded-tl-none shadow-sm max-w-[90%] text-textMain"><span class="font-bold text-accentPrimary mb-1 block text-[10px] uppercase tracking-wide">Lumina AI</span>Processing request... I can calculate the optimal hedge ratio using SPY puts or rebalance the Tech sector exposure.</div></div>`;
+                hist.scrollTop = hist.scrollHeight;
+            }, 600);
+        }
+
+        function updateBacktest() {
+            alert("Simulating execution on distributed cluster...");
+            if (backtestChart) {
+                const newData = backtestChart.data.datasets[0].data.map(v => v * (1 + (Math.random() * 0.1 - 0.02)));
+                backtestChart.data.datasets[0].data = newData;
+                backtestChart.update();
+            }
+        }
+
+        // --- SCENARIO SIMULATOR LOGIC ---
+        function updateScenario(val, type) {
+            if (type === 'spy') document.getElementById('val-spy').innerText = (val > 0 ? '+' : '') + val + '%';
+            if (type === 'rate') document.getElementById('val-rate').innerText = (val > 0 ? '+' : '') + val + ' bps';
+
+            // Mock Impact Calculation
+            const spyVal = parseInt(document.querySelector('input[oninput*="spy"]').value);
+            const rateVal = parseInt(document.querySelector('input[oninput*="rate"]').value);
+
+            // Simple logic: Long Beta = 1.2 to SPY, Short Duration to Rates
+            const impact = (spyVal * 1.2 * 12.5) - (rateVal * 0.5); // Mock numbers in $M
+
+            const impactEl = document.getElementById('scenario-impact');
+            impactEl.innerText = (impact > 0 ? '+' : '') + impact.toFixed(1) + 'M';
+            const isPositive = impact >= 0;
+            // Adjust colors based on theme if needed, but using util classes for now
+            impactEl.className = `text-xl font-mono font-bold transition-colors duration-300 ${isPositive ? 'text-accentSecondary' : 'text-accentAlert'}`;
+        }
+
+        // --- CHARTS ---
+        function initCharts() {
+            const style = getComputedStyle(document.body);
+            const textColor = style.getPropertyValue('--text-muted').trim();
+            const gridColor = style.getPropertyValue('--chart-grid').trim();
+            const accentPrimary = style.getPropertyValue('--accent-primary').trim();
+            const accentSecondary = style.getPropertyValue('--accent-secondary').trim();
+            const accentAlert = style.getPropertyValue('--accent-alert').trim();
+
+            const commonOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { grid: { display: false }, ticks: { color: textColor, font: { size: 10, family: 'IBM Plex Mono' } } },
+                    y: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 10, family: 'IBM Plex Mono' } } }
+                },
+                plugins: { legend: { labels: { color: textColor, font: { size: 11, family: 'Plus Jakarta Sans' } } } }
+            };
+
+            // 1. Backtest Chart
+            const btCanvas = document.getElementById('backtestChart');
+            if (btCanvas && currentTab === 'quant') {
+                if (backtestChart) backtestChart.destroy();
+                backtestChart = new Chart(btCanvas.getContext('2d'), {
+                    type: 'line',
+                    data: {
+                        labels: ['9:30', '10:30', '11:30', '12:30', '13:30', '14:30', '15:30'],
+                        datasets: [{
+                            label: 'Strategy Equity',
+                            data: [10000, 10050, 10120, 10080, 10150, 10210, 10250],
+                            borderColor: accentPrimary,
+                            backgroundColor: accentPrimary + '1A', // 10% opacity
+                            fill: true,
+                            tension: 0.2,
+                            pointRadius: 0,
+                            borderWidth: 2
+                        }]
+                    },
+                    options: commonOptions
+                });
+            }
+
+            // 2. Portfolio PnL Chart
+            const pnlCanvas = document.getElementById('pnlChart');
+            if (pnlCanvas && currentTab === 'portfolio') {
+                if (pnlChart) pnlChart.destroy();
+                pnlChart = new Chart(pnlCanvas.getContext('2d'), {
+                    type: 'bar',
+                    data: {
+                        labels: ['Alpha', 'Beta (Mkt)', 'Beta (Sec)', 'Fx', 'Rates'],
+                        datasets: [
+                            {
+                                label: 'Attribution ($M)',
+                                data: [4.2, 1.5, -0.8, 0.3, -0.2],
+                                backgroundColor: [accentSecondary, textColor, accentAlert, accentPrimary, '#f59e0b'],
+                                borderRadius: 2
+                            }
+                        ]
+                    },
+                    options: commonOptions
+                });
+            }
+
+            // 3. Prime Broker Chart
+            const pbCanvas = document.getElementById('pbChart');
+            if (pbCanvas && currentTab === 'portfolio') {
+                if (pbChart) pbChart.destroy();
+                pbChart = new Chart(pbCanvas.getContext('2d'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Goldman Sachs', 'Morgan Stanley', 'J.P. Morgan', 'State Street'],
+                        datasets: [{
+                            data: [40, 30, 20, 10],
+                            backgroundColor: [accentPrimary, accentSecondary, '#f59e0b', '#8b5cf6'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { position: 'bottom', labels: { color: textColor, font: { size: 10 }, boxWidth: 10 } } },
+                        cutout: '65%'
+                    }
+                });
+            }
+
+            // 4. Performance Chart (Research Tab)
+            const perfCanvas = document.getElementById('performanceChart');
+            if (perfCanvas && currentTab === 'research') {
+                if (performanceChart) performanceChart.destroy();
+                // Initial render
+                updateAssetView(chartState.view);
+            }
+        }
+
+        window.onload = () => {
+            setTheme('modern'); // Default theme
+            setTab('research');
+        };
+        // Research Tab Toggles
+        function toggleLeftPanel(view) {
+            const perfPanel = document.getElementById('panel-performance');
+            const heatPanel = document.getElementById('panel-heatmap');
+            const btnPerf = document.getElementById('btn-performance');
+            const btnHeat = document.getElementById('btn-heatmap');
+            const title = document.getElementById('leftPanelTitle');
+            const heatControls = document.getElementById('heatmapControls');
+            const chartControls = document.getElementById('chartControls');
+
+            if (view === 'performance') {
+                perfPanel.classList.remove('hidden');
+                heatPanel.classList.add('hidden');
+                btnPerf.classList.add('bg-bgPanel', 'text-textMain', 'shadow-sm');
+                btnPerf.classList.remove('text-textMuted');
+                btnHeat.classList.remove('bg-bgPanel', 'text-textMain', 'shadow-sm');
+                btnHeat.classList.add('text-textMuted');
+                title.innerText = 'Cross-Asset Performance';
+                heatControls.style.display = 'none';
+                chartControls.style.display = 'flex';
+            } else {
+                perfPanel.classList.add('hidden');
+                heatPanel.classList.remove('hidden');
+                btnHeat.classList.add('bg-bgPanel', 'text-textMain', 'shadow-sm');
+                btnHeat.classList.remove('text-textMuted');
+                btnPerf.classList.remove('bg-bgPanel', 'text-textMain', 'shadow-sm');
+                btnPerf.classList.add('text-textMuted');
+                title.innerText = 'Cross-Asset Heatmap';
+                heatControls.style.display = 'flex';
+                chartControls.style.display = 'none';
+            }
+        }
+
+        function toggleRightPanel(view) {
+            const streamPanel = document.getElementById('panel-stream');
+            const eventsPanel = document.getElementById('panel-events');
+            const btnStream = document.getElementById('btn-stream');
+            const btnEvents = document.getElementById('btn-events');
+            const title = document.getElementById('rightPanelTitle');
+
+            if (view === 'stream') {
+                streamPanel.classList.remove('hidden');
+                eventsPanel.classList.add('hidden');
+                btnStream.classList.add('bg-bgPanel', 'text-textMain', 'shadow-sm');
+                btnStream.classList.remove('text-textMuted');
+                btnEvents.classList.remove('bg-bgPanel', 'text-textMain', 'shadow-sm');
+                btnEvents.classList.add('text-textMuted');
+                title.innerText = 'Live Data Stream';
+            } else {
+                streamPanel.classList.add('hidden');
+                eventsPanel.classList.remove('hidden');
+                btnEvents.classList.add('bg-bgPanel', 'text-textMain', 'shadow-sm');
+                btnEvents.classList.remove('text-textMuted');
+                btnStream.classList.remove('bg-bgPanel', 'text-textMain', 'shadow-sm');
+                btnStream.classList.add('text-textMuted');
+                title.innerText = 'Market Impact Events';
+            }
+        }
+
+        // Chart Controls Logic
+        function updateAssetView(asset) {
+            chartState.view = asset;
+            const canvas = document.getElementById('performanceChart');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+
+            if (performanceChart) performanceChart.destroy();
+
+            if (asset === 'portfolio') {
+                renderPortfolioChart(ctx);
+            } else {
+                renderCandlestickChart(ctx, asset);
+            }
+
+            updateMetrics(asset);
+        }
+
+        function updateMetrics(asset) {
+            const returnEl = document.getElementById('metric-return');
+            const pnlEl = document.getElementById('metric-pnl');
+
+            let returnPct = 0;
+            let pnl = 0;
+
+            if (asset === 'portfolio') {
+                const portData = marketData.portfolio;
+                const totalReturn = ((portData.totalCurrent - portData.totalInitial) / portData.totalInitial) * 100;
+                pnl = portData.totalCurrent - portData.totalInitial;
+                returnPct = totalReturn;
+            } else {
+                const assetData = marketData.assets[asset];
+                if (assetData) {
+                    const totalReturn = ((assetData.currentValue - assetData.initialValue) / assetData.initialValue) * 100;
+                    pnl = assetData.currentValue - assetData.initialValue;
+                    returnPct = totalReturn;
+                }
+            }
+
+            const sign = pnl >= 0 ? '+' : '';
+            const colorClass = pnl >= 0 ? 'text-accentSecondary' : 'text-accentAlert';
+
+            returnEl.innerText = `${sign}${returnPct.toFixed(2)}%`;
+            returnEl.className = `text-[10px] font-bold ${colorClass}`;
+
+            pnlEl.innerText = `${sign}$${pnl.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            pnlEl.className = `text-[10px] font-bold ${colorClass}`;
+        }
+
+        function renderPortfolioChart(ctx) {
+            const data = marketData.portfolio;
+
+            performanceChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.labels,
+                    datasets: [
+                        {
+                            label: 'Total Portfolio',
+                            data: data.data,
+                            borderColor: '#10b981', // Emerald
+                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.2,
+                            pointRadius: 0,
+                            fill: true
+                        },
+                        {
+                            label: 'S&P 500 (Rebased)',
+                            data: data.benchmark,
+                            borderColor: '#64748b', // Slate
+                            borderWidth: 2,
+                            borderDash: [4, 4],
+                            tension: 0.2,
+                            pointRadius: 0,
+                            fill: false
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    plugins: {
+                        legend: { display: true, position: 'top', align: 'end', labels: { boxWidth: 10, usePointStyle: true, color: '#94a3b8' } },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                            titleColor: '#94a3b8',
+                            bodyColor: '#f8fafc',
+                            borderColor: '#334155',
+                            borderWidth: 1,
+                            callbacks: {
+                                label: function (context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.y !== null) {
+                                        label += new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(context.parsed.y);
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            display: true,
+                            grid: { display: false },
+                            ticks: { maxTicksLimit: 6, color: '#6b7280' }
+                        },
+                        y: {
+                            display: true,
+                            grid: { color: 'rgba(148, 163, 184, 0.1)' },
+                            ticks: { color: '#6b7280', callback: function (value) { return '$' + value / 1000 + 'k'; } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderCandlestickChart(ctx, asset) {
+            const assetData = marketData.assets[asset];
+            if (!assetData) return;
+
+            // Convert OHLC data for chartjs-chart-financial
+            // It expects { x: timestamp, o, h, l, c }
+            // Our data.js has x as 'YYYY-MM-DD' string.
+            // We need to parse it to timestamp or use time scale.
+
+            const ohlc = assetData.ohlc.map(d => ({
+                x: new Date(d.x).valueOf(),
+                o: d.o,
+                h: d.h,
+                l: d.l,
+                c: d.c
+            }));
+
+            performanceChart = new Chart(ctx, {
+                type: 'candlestick',
+                data: {
+                    datasets: [{
+                        label: asset,
+                        data: ohlc,
+                        color: {
+                            up: '#10b981',
+                            down: '#ef4444',
+                            unchanged: '#94a3b8',
+                        },
+                        borderColor: {
+                            up: '#10b981',
+                            down: '#ef4444',
+                            unchanged: '#94a3b8',
+                        }
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function (context) {
+                                    const p = context.raw;
+                                    return `O: ${p.o}  H: ${p.h}  L: ${p.l}  C: ${p.c}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            type: 'time',
+                            time: {
+                                unit: 'month'
+                            },
+                            grid: { display: false },
+                            ticks: { color: '#6b7280' }
+                        },
+                        y: {
+                            grid: { color: 'rgba(148, 163, 184, 0.1)' },
+                            ticks: { color: '#6b7280' }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+
+</html>
